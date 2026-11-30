@@ -1308,7 +1308,7 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    "https://it.app.infinity.ma".to_owned()
 }
 
 #[inline]
@@ -2506,7 +2506,27 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// InfinityDesk: settings built into every client. They are forced (OVERWRITE_SETTINGS has priority over
+/// the user's own options), so the app always uses the Infinity Solutions servers:
+///   * ID and relay servers reached over WebSocket on port 443 (wss://<server>/ws/id and /ws/relay),
+///     because the server sits behind a gateway that only forwards HTTPS;
+///   * Infinity Field Service as API server (heartbeat, device info, connection audit, login, address book).
+/// A custom.txt signed by Infinity Field Service may still add per-customer settings afterwards.
+fn apply_infinitydesk_settings() {
+    let mut overwrite = config::OVERWRITE_SETTINGS.write().unwrap();
+    for (k, v) in [
+        ("custom-rendezvous-server", "infinitydesk.app.infinity.ma"),
+        ("relay-server", "infinitydesk.app.infinity.ma"),
+        ("key", "28fiZB49VzBgdzVOw2LB8C4+J66qLXiAxeKPFefame8="),
+        ("api-server", "https://it.app.infinity.ma"),
+        (keys::OPTION_ALLOW_WEBSOCKET, "Y"),
+    ] {
+        overwrite.insert(k.to_owned(), v.to_owned());
+    }
+}
+
 pub fn load_custom_client() {
+    apply_infinitydesk_settings();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2609,7 +2629,7 @@ pub fn read_custom_client(config: &str) {
         log::error!("Failed to decode custom client config");
         return;
     };
-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
+    const KEY: &str = "HeLN3ls/g2gAnjjUNhHZcL7YzToKCMYd1/c1QG6n4Nc="; // InfinityDesk: only configs signed by Infinity Field Service
     let Some(pk) = get_rs_pk(KEY) else {
         log::error!("Failed to parse public key of custom client");
         return;

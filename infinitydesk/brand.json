@@ -1,0 +1,14 @@
+{
+  "appName": "InfinityDesk",
+  "appSlug": "infinitydesk",
+  "company": "Infinity Solutions",
+  "productDescription": "InfinityDesk Remote Support",
+  "rendezvousServer": "infinitydesk.app.infinity.ma",
+  "relayServer": "infinitydesk.app.infinity.ma",
+  "serverPublicKey": "28fiZB49VzBgdzVOw2LB8C4+J66qLXiAxeKPFefame8=",
+  "configSigningPublicKey": "HeLN3ls/g2gAnjjUNhHZcL7YzToKCMYd1/c1QG6n4Nc=",
+  "apiServer": "https://it.app.infinity.ma",
+  "websiteUrl": "https://it.app.infinity.ma",
+  "privacyUrl": "https://it.app.infinity.ma/infinitydesk/confidentialite",
+  "downloadUrl": "https://it.app.infinity.ma/infinitydesk"
+}
