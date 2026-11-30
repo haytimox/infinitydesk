@@ -28,8 +28,8 @@ EXE_COPYRIGHT = (
 
 BUILTIN_SETTINGS_FN = f'''/// InfinityDesk: settings built into every client. They are forced (OVERWRITE_SETTINGS has priority over
 /// the user's own options), so the app always uses the Infinity Solutions servers:
-///   * ID and relay servers reached over WebSocket on port 443 (wss://<server>/ws/id and /ws/relay),
-///     because the server sits behind a gateway that only forwards HTTPS;
+///   * ID server (UDP/TCP 21116, NAT test TCP 21115) and relay (TCP 21117). WebSocket is forced off: the
+///     open-source ID server only accepts PC registration over UDP (it answers NOT_SUPPORT over TCP/WS);
 ///   * Infinity Field Service as API server (heartbeat, device info, connection audit, login, address book).
 /// A custom.txt signed by Infinity Field Service may still add per-customer settings afterwards.
 fn apply_infinitydesk_settings() {{
@@ -39,7 +39,7 @@ fn apply_infinitydesk_settings() {{
         ("relay-server", "{B['relayServer']}"),
         ("key", "{B['serverPublicKey']}"),
         ("api-server", "{B['apiServer']}"),
-        (keys::OPTION_ALLOW_WEBSOCKET, "Y"),
+        (keys::OPTION_ALLOW_WEBSOCKET, "N"),
     ] {{
         overwrite.insert(k.to_owned(), v.to_owned());
     }}

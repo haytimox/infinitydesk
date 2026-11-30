@@ -19,7 +19,7 @@ RustDesk's own README is kept in [docs/README-RustDesk.md](docs/README-RustDesk.
 | | |
 |---|---|
 | Nom et marque | App name *InfinityDesk*, Infinity Solutions icons and logos, exe `InfinityDesk.exe`, installer, About box (RustDesk's copyright notice is kept). |
-| Serveurs | Always uses the Infinity Solutions ID/relay servers (`infinitydesk.app.infinity.ma`), reached over **WebSocket on port 443**, with their public key built in. Users cannot point the app elsewhere. |
+| Serveurs | Always uses the Infinity Solutions ID/relay servers (`infinitydesk.app.infinity.ma`), reached on TCP 21115-21117 and UDP 21116, with their public key built in. Users cannot point the app elsewhere. |
 | Console | The API server is Infinity Field Service (device status, connection audit, technician login, address book). |
 | Configuration par client | `custom.txt` files are only accepted when signed with the Infinity Field Service key (RustDesk's key is replaced). |
 | Mises à jour | No RustDesk update checks (custom-client behaviour). |
