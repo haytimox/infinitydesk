@@ -60,3 +60,10 @@ flutter/web/
 /third_party/libdrmtap/
 # Local git worktrees
 .worktrees/
+
+# InfinityDesk: brand sources and the extra Flutter assets they generate (upstream ignores *png / *svg)
+!infinitydesk/brand/
+!infinitydesk/brand/*
+!flutter/assets/icon.png
+!flutter/assets/logo_light.png
+!flutter/assets/logo_dark.png
