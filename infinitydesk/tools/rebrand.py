@@ -95,35 +95,57 @@ EDITS = [
     ("flutter/lib/desktop/pages/install_page.dart", "https://rustdesk.com/privacy.html", B["privacyUrl"], 2),
     ("flutter/lib/desktop/pages/desktop_home_page.dart", "https://rustdesk.com/download", B["downloadUrl"], 1),
     ("flutter/lib/desktop/pages/connection_page.dart", 'const url = "https://rustdesk.com/pricing";', f'const url = "{B["websiteUrl"]}";', 1),
+    # --- MSI: keep our own License.rtf (it carries RustDesk's copyright), do not let preprocess.py rewrite it ---
+    ("res/msi/preprocess.py",
+     'def update_license_file(app_name):\n    if app_name == "RustDesk":\n        return',
+     'def update_license_file(app_name):\n'
+     "    # InfinityDesk ships its own License.rtf (RustDesk's copyright kept), so it is not rewritten.\n"
+     f'    if app_name in ("RustDesk", "{B["appName"]}"):\n        return', 1),
 ]
+
+
+def load(rel: str) -> tuple[str, str]:
+    """Return (text with LF line endings, the file's dominant line ending)."""
+    try:
+        with (ROOT / rel).open(encoding="utf-8", newline="") as fh:  # newline="": see the raw line endings
+            raw = fh.read()
+    except FileNotFoundError:
+        sys.exit(f"ERROR {rel}: file not found")
+    except UnicodeDecodeError:
+        sys.exit(f"ERROR {rel}: not UTF-8, edit it by hand")
+    # Working copies may be CRLF (Windows checkout) or LF: match on LF text, write back with the file's
+    # dominant line ending. Git normalises text files to LF on commit (.gitattributes: text=auto).
+    eol = "\r\n" if raw.count("\r\n") * 2 > raw.count("\n") else "\n"
+    return raw.replace("\r\n", "\n"), eol
 
 
 def main() -> None:
     check_only = "--check" in sys.argv
-    changed, pending = 0, []
+    files: dict[str, list] = {}  # rel -> [text, eol, changed]
+    pending = []
+    # Phase 1: validate and apply every edit in memory. Nothing is written if any edit fails.
     for rel, old, new, count in EDITS:
-        path = ROOT / rel
-        try:
-            with path.open(encoding="utf-8", newline="") as fh:  # newline="": keep CRLF/LF exactly as upstream
-                text = fh.read()
-        except FileNotFoundError:
-            sys.exit(f"ERROR {rel}: file not found")
-        except UnicodeDecodeError:
-            sys.exit(f"ERROR {rel}: not UTF-8, edit it by hand")
+        if rel not in files:
+            files[rel] = [*load(rel), False]
+        text = files[rel][0]
         if new in text and (old not in text or old in new):
             continue  # already applied
         found = text.count(old)
         if found != count:
-            sys.exit(f"ERROR {rel}: expected {count} occurrence(s) of {old!r}, found {found} — upstream changed, update rebrand.py")
-        if check_only:
-            pending.append(rel)
-            continue
-        path.write_text(text.replace(old, new), encoding="utf-8", newline="")
-        changed += 1
+            sys.exit(f"ERROR {rel}: expected {count} occurrence(s) of {old!r}, found {found} — upstream changed, "
+                     "update rebrand.py (no file was modified)")
+        files[rel][0] = text.replace(old, new)
+        files[rel][2] = True
+        pending.append(rel)
     if check_only:
         print("Pending edits in: " + ", ".join(sorted(set(pending))) if pending else "All InfinityDesk edits are applied.")
         sys.exit(1 if pending else 0)
-    print(f"{changed} edit(s) applied, {len(EDITS) - changed} already in place.")
+    # Phase 2: write the files that changed.
+    for rel, (text, eol, changed) in files.items():
+        if changed:
+            with (ROOT / rel).open("w", encoding="utf-8", newline="") as fh:
+                fh.write(text.replace("\n", eol))
+    print(f"{len(pending)} edit(s) applied, {len(EDITS) - len(pending)} already in place.")
 
 
 if __name__ == "__main__":
