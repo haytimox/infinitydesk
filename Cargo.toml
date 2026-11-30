@@ -261,6 +261,7 @@ webrtc-sctp = { git = "https://github.com/rustdesk-org/webrtc", rev = "49c89bd8d
 [package.metadata.winres]
 LegalCopyright = "Copyright © 2026 Infinity Solutions. Based on RustDesk, Copyright © 2026 Purslane Tech Pte. Ltd. Licensed under the GNU AGPL-3.0."
 ProductName = "InfinityDesk"
+CompanyName = "Infinity Solutions"
 FileDescription = "InfinityDesk Remote Support"
 OriginalFilename = "InfinityDesk.exe"
 

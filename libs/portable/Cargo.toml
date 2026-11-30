@@ -29,6 +29,7 @@ native-windows-gui = {version = "1.0", default-features = false, features = ["an
 [package.metadata.winres]
 LegalCopyright = "Copyright © 2026 Infinity Solutions. Based on RustDesk, Copyright © 2026 Purslane Tech Pte. Ltd. Licensed under the GNU AGPL-3.0."
 ProductName = "InfinityDesk"
+CompanyName = "Infinity Solutions"
 OriginalFilename = "InfinityDesk.exe"
 FileDescription = "InfinityDesk Remote Support"
 #ProductVersion = ""
