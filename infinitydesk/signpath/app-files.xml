@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "app-files" (copy of what is set in SignPath; keep both identical).
+  Input: the workflow artifact InfinityDesk-unsigned-windows-x86_64 = the unpacked app folder, zipped by GitHub.
+  Signs only the two binaries this repository builds. Upstream binaries in the same folder (Flutter engine and
+  plugin DLLs, RustDeskTempTopMostWindow) pass through unchanged and unsigned.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="InfinityDesk.exe" product-name="InfinityDesk" company-name="Infinity Solutions">
+      <authenticode-sign/>
+    </pe-file>
+    <pe-file path="librustdesk.dll" product-name="InfinityDesk" company-name="Infinity Solutions">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

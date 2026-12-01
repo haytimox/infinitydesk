@@ -1,11 +1,18 @@
 # InfinityDesk — Windows x64 build.
 # Adapted from RustDesk 1.5.3 .github/workflows/flutter-build.yml (job build-for-windows-flutter, x86_64 only),
-# with the InfinityDesk exe name and without RustDesk's signing / update-metadata steps.
+# with the InfinityDesk exe name, without RustDesk's update-metadata steps, and with SignPath signing instead of
+# RustDesk's own signing service.
 #
 # Outputs (workflow artifacts, and a GitHub pre-release when `release-tag` is given):
 #   InfinityDesk-<version>-x86_64.exe   self-extracting app (runs portable, or installs from its own UI)
 #   InfinityDesk-<version>-x86_64.msi   installer for mass deployment (GPO / Intune / silent install)
-# The binaries are not code-signed yet: Windows SmartScreen will warn until a code-signing step is added.
+#
+# Code signing (CODE_SIGNING_POLICY.md): off until the repository variable SIGNPATH_ORGANIZATION_ID is set.
+# Then the build is signed twice through SignPath, and each request waits for a manual approval:
+#   1. the app files (InfinityDesk.exe, librustdesk.dll), before they are packed into the exe and the msi;
+#   2. the self-extracting exe and the msi themselves.
+# Settings: secret SIGNPATH_API_TOKEN; variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG (default
+# infinitydesk), SIGNPATH_SIGNING_POLICY_SLUG (default release-signing). Artifact configurations: infinitydesk/signpath/.
 name: InfinityDesk Windows build
 
 on:
@@ -18,6 +25,7 @@ on:
 
 permissions:
   contents: write # only used to publish the optional pre-release
+  actions: read # SignPath reads the job details and downloads the artifact to sign
 
 concurrency:
   group: infinitydesk-windows-${{ github.ref }}
@@ -133,34 +141,10 @@ jobs:
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
 
-          # Virtual display driver (same source as upstream)
-          Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
-          Expand-Archive usbmmidd_v2.zip -DestinationPath .
-          Remove-Item -Path usbmmidd_v2\Win32 -Recurse
-          Remove-Item -Path "usbmmidd_v2\deviceinstaller64.exe", "usbmmidd_v2\deviceinstaller.exe", "usbmmidd_v2\usbmmidd.bat"
-          mv -Force .\usbmmidd_v2 ./rustdesk
-
-          # Remote printer driver, only when its published checksums match (same as upstream)
-          try {
-            Invoke-WebRequest -Uri https://github.com/rustdesk/hbb_common/releases/download/driver/rustdesk_printer_driver_v4-1.4.zip -OutFile rustdesk_printer_driver_v4-1.4.zip
-            Invoke-WebRequest -Uri https://github.com/rustdesk/hbb_common/releases/download/driver/printer_driver_adapter.zip -OutFile printer_driver_adapter.zip
-            Invoke-WebRequest -Uri https://github.com/rustdesk/hbb_common/releases/download/driver/sha256sums -OutFile sha256sums
-            $checksum_driver = (Select-String -Path .\sha256sums -Pattern '^([a-fA-F0-9]{64}) \*rustdesk_printer_driver_v4-1.4\.zip$').Matches.Groups[1].Value
-            $downloadsum_driver = Get-FileHash -Path rustdesk_printer_driver_v4-1.4.zip -Algorithm SHA256
-            $checksum_adapter = (Select-String -Path .\sha256sums -Pattern '^([a-fA-F0-9]{64}) \*printer_driver_adapter\.zip$').Matches.Groups[1].Value
-            $downloadsum_adapter = Get-FileHash -Path printer_driver_adapter.zip -Algorithm SHA256
-            if ($checksum_driver -eq $downloadsum_driver.Hash -and $checksum_adapter -eq $downloadsum_adapter.Hash) {
-              Expand-Archive rustdesk_printer_driver_v4-1.4.zip -DestinationPath .
-              mkdir ./rustdesk/drivers
-              mv -Force .\rustdesk_printer_driver_v4-1.4 ./rustdesk/drivers/RustDeskPrinterDriver
-              Expand-Archive printer_driver_adapter.zip -DestinationPath .
-              mv -Force .\printer_driver_adapter.dll ./rustdesk
-            } else {
-              Write-Output "Printer driver checksums do not match, skipping it."
-            }
-          } catch {
-            Write-Host "Ignoring the printer driver error: $_"
-          }
+          # Not shipped, unlike upstream: the Amyuni virtual display driver (usbmmidd_v2, closed source) and the
+          # remote printer driver (prebuilt binaries). InfinityDesk ships open-source components only, which the
+          # SignPath Foundation code-signing terms require. Without them, a PC with no monitor cannot get a
+          # virtual screen, and remote printing is unavailable.
 
       - name: find Runner.res
         # Runner.res (compiled from flutter/windows/runner/Runner.rc) carries the exe version info for the packer.
@@ -191,10 +175,35 @@ jobs:
           if ($v -cne $env:VERSION) { throw "Expected version $env:VERSION, got '$v'" }
 
       - name: Upload the unpacked app
+        id: upload-app
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: InfinityDesk-unsigned-windows-x86_64
           path: rustdesk
+
+      - name: Sign the app files (SignPath, waits for approval)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'infinitydesk' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: app-files # infinitydesk/signpath/app-files.xml
+          github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21600 # the approver has up to 6 hours
+          output-artifact-directory: rustdesk-signed
+
+      - name: Use the signed app files
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: powershell
+        run: |
+          $sig = Get-AuthenticodeSignature ".\rustdesk-signed\$env:APP_NAME.exe"
+          if ($sig.Status -ne 'Valid') { throw "$env:APP_NAME.exe is not validly signed: $($sig.Status)" }
+          Write-Host "Signed by: $($sig.SignerCertificate.Subject)"
+          Remove-Item -Recurse -Force .\rustdesk
+          Move-Item .\rustdesk-signed .\rustdesk
 
       - name: Build self-extracting executable
         shell: bash
@@ -224,9 +233,45 @@ jobs:
           Get-FileHash ./SignOutput/* -Algorithm SHA256 | Format-Table -AutoSize
 
       - name: Upload exe and msi
+        id: upload-installers
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: InfinityDesk-${{ env.VERSION }}-windows-x86_64
+          path: ./SignOutput
+          if-no-files-found: error
+
+      - name: Sign the exe and msi (SignPath, waits for approval)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'infinitydesk' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installers # infinitydesk/signpath/installers.xml
+          github-artifact-id: ${{ steps.upload-installers.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21600
+          output-artifact-directory: SignOutput-signed
+
+      - name: Check and keep the signed exe and msi
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: powershell
+        run: |
+          foreach ($f in Get-ChildItem .\SignOutput-signed\*.exe, .\SignOutput-signed\*.msi) {
+            $sig = Get-AuthenticodeSignature $f.FullName
+            if ($sig.Status -ne 'Valid') { throw "$($f.Name) is not validly signed: $($sig.Status)" }
+            Write-Host "$($f.Name): signed by $($sig.SignerCertificate.Subject)"
+          }
+          Remove-Item -Recurse -Force .\SignOutput
+          Move-Item .\SignOutput-signed .\SignOutput
+          Get-FileHash ./SignOutput/* -Algorithm SHA256 | Format-Table -AutoSize
+
+      - name: Upload the signed exe and msi
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: InfinityDesk-${{ env.VERSION }}-windows-x86_64-signed
           path: ./SignOutput
           if-no-files-found: error
 
@@ -238,7 +283,14 @@ jobs:
           tag_name: ${{ inputs.release-tag }}
           name: InfinityDesk ${{ inputs.release-tag }}
           body: |
-            InfinityDesk ${{ env.VERSION }} for Windows x64 (unsigned pilot build), based on RustDesk ${{ env.VERSION }}.
+            InfinityDesk ${{ env.VERSION }} for Windows x64, based on RustDesk ${{ env.VERSION }}: the remote support app of Infinity Solutions.
+            The person being helped runs InfinityDesk and gives the technician the ID and password shown in its window; the technician can then see and control the computer, transfer files and chat, until the session is closed.
+
+            - `InfinityDesk-${{ env.VERSION }}-x86_64.exe`: runs without installation, or installs itself from its own window.
+            - `InfinityDesk-${{ env.VERSION }}-x86_64.msi`: silent installation for companies (`msiexec /i InfinityDesk-${{ env.VERSION }}-x86_64.msi /qn`).
+
+            Code signing: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' && 'Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).' || 'this build is not code-signed.' }} See the [code signing policy](${{ github.server_url }}/${{ github.repository }}/blob/${{ inputs.release-tag }}/CODE_SIGNING_POLICY.md) and the [privacy policy](${{ github.server_url }}/${{ github.repository }}/blob/${{ inputs.release-tag }}/PRIVACY.md).
+
             Licensed under the GNU AGPL-3.0; the complete source for this build is this repository at this tag.
           files: |
             ./SignOutput/*.exe

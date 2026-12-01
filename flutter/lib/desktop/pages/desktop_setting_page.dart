@@ -2617,7 +2617,7 @@ class _AboutState extends State<_About> {
                       .marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://it.app.infinity.ma/infinitydesk/confidentialite');
+                    launchUrlString('https://github.com/haytimox/infinitydesk/blob/main/PRIVACY.md');
                   },
                   child: Text(
                     translate('Privacy Statement'),

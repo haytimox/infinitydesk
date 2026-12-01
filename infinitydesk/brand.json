@@ -9,6 +9,6 @@
   "configSigningPublicKey": "HeLN3ls/g2gAnjjUNhHZcL7YzToKCMYd1/c1QG6n4Nc=",
   "apiServer": "https://it.app.infinity.ma",
   "websiteUrl": "https://it.app.infinity.ma",
-  "privacyUrl": "https://it.app.infinity.ma/infinitydesk/confidentialite",
-  "downloadUrl": "https://it.app.infinity.ma/infinitydesk"
+  "privacyUrl": "https://github.com/haytimox/infinitydesk/blob/main/PRIVACY.md",
+  "downloadUrl": "https://github.com/haytimox/infinitydesk/releases"
 }

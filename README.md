@@ -12,6 +12,8 @@ RustDesk's own README is kept in [docs/README-RustDesk.md](docs/README-RustDesk.
 > **Usage.** InfinityDesk is meant for support sessions that the person or company being helped has agreed to.
 > Unauthorised access to a computer is illegal; Infinity Solutions does not support any such use.
 
+**Download:** [Releases](../../releases) · **[Code signing policy](CODE_SIGNING_POLICY.md)** · **[Privacy policy](PRIVACY.md)**
+
 ---
 
 ## Ce qui change par rapport à RustDesk / What differs from RustDesk
@@ -23,6 +25,7 @@ RustDesk's own README is kept in [docs/README-RustDesk.md](docs/README-RustDesk.
 | Console | The API server is Infinity Field Service (device status, connection audit, technician login, address book). |
 | Configuration par client | `custom.txt` files are only accepted when signed with the Infinity Field Service key (RustDesk's key is replaced). |
 | Mises à jour | No RustDesk update checks (custom-client behaviour). |
+| Pilotes | The Amyuni virtual display driver and the remote printer driver are not shipped (not open source): no virtual screen on a PC without a monitor, no remote printing. |
 
 Every change is a separate commit on top of the unmodified upstream import (`git log --reverse`). The text edits
 are scripted in [`infinitydesk/tools/rebrand.py`](infinitydesk/tools/rebrand.py) (values in
@@ -37,7 +40,18 @@ Windows x64 builds run on GitHub Actions: **Actions → InfinityDesk Windows bui
 - `InfinityDesk-<version>-x86_64.exe` — runs without installation, or installs itself from its own window;
 - `InfinityDesk-<version>-x86_64.msi` — silent / mass deployment (`msiexec /i InfinityDesk-….msi /qn`).
 
-Builds are not code-signed yet, so Windows SmartScreen shows a warning until a signing certificate is added.
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org) — once the application is accepted; until then builds are unsigned
+and Windows SmartScreen warns about them. What is signed, by whom and how: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
+
+## Privacy
+
+InfinityDesk sends information only to the Infinity Solutions servers. Everything it sends, where to and why is
+listed in the [privacy policy](PRIVACY.md), which is also linked from the installation screen.
+
+## Build from source
 
 To build locally, follow RustDesk's [build documentation](https://rustdesk.com/docs/en/dev/build/) and the steps of
 [`.github/workflows/infinitydesk-windows.yml`](.github/workflows/infinitydesk-windows.yml).

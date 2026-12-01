@@ -435,7 +435,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       final isToUpdate = (isWindows || isMacOS) && bind.mainIsInstalled();
       String btnText = isToUpdate ? 'Update' : 'Download';
       GestureTapCallback onPressed = () async {
-        final Uri url = Uri.parse('https://it.app.infinity.ma/infinitydesk');
+        final Uri url = Uri.parse('https://github.com/haytimox/infinitydesk/releases');
         await launchUrl(url);
       };
       if (isToUpdate) {

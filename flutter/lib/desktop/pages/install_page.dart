@@ -233,9 +233,9 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                           InkWell(
                             hoverColor: Colors.transparent,
                             onTap: () => launchUrlString(
-                                'https://it.app.infinity.ma/infinitydesk/confidentialite'),
+                                'https://github.com/haytimox/infinitydesk/blob/main/PRIVACY.md'),
                             child: Tooltip(
-                              message: 'https://it.app.infinity.ma/infinitydesk/confidentialite',
+                              message: 'https://github.com/haytimox/infinitydesk/blob/main/PRIVACY.md',
                               child: Row(children: [
                                 Icon(Icons.launch_outlined, size: 16)
                                     .marginOnly(right: 5),

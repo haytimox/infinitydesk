@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "installers" (copy of what is set in SignPath; keep both identical).
+  Input: the workflow artifact InfinityDesk-<version>-windows-x86_64 = the self-extracting exe and the msi,
+  zipped by GitHub. The app files inside them were already signed by the "app-files" request.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="InfinityDesk-*-x86_64.exe" product-name="InfinityDesk" company-name="Infinity Solutions">
+      <authenticode-sign/>
+    </pe-file>
+    <msi-file path="InfinityDesk-*-x86_64.msi">
+      <authenticode-sign/>
+    </msi-file>
+  </zip-file>
+</artifact-configuration>
